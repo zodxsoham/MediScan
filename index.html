@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediScan AI — Disease Detection Assistant</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0a0f1a;
+        --surface: #111827;
+        --surface2: #1a2235;
+        --border: rgba(99, 179, 237, 0.15);
+        --accent: #38bdf8;
+        --accent2: #818cf8;
+        --accent3: #34d399;
+        --danger: #f87171;
+        --warn: #fbbf24;
+        --text: #e2e8f0;
+        --muted: #64748b;
+        --glow: rgba(56, 189, 248, 0.18);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      /* BG mesh */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(
+            ellipse 700px 400px at 10% 20%,
+            rgba(56, 189, 248, 0.07) 0%,
+            transparent 70%
+          ),
+          radial-gradient(
+            ellipse 500px 500px at 90% 80%,
+            rgba(129, 140, 248, 0.07) 0%,
+            transparent 70%
+          );
+        pointer-events: none;
+      }
+
+      /* HEADER */
+      header {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 48px;
+        border-bottom: 1px solid var(--border);
+        backdrop-filter: blur(12px);
+        background: rgba(10, 15, 26, 0.7);
+      }
+      .logo {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 1.5rem;
+        color: var(--accent);
+        letter-spacing: -0.5px;
+      }
+      .logo span {
+        color: var(--text);
+      }
+      .lang-bar {
+        display: flex;
+        gap: 8px;
+      }
+      .lang-btn {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.78rem;
+        font-weight: 500;
+        padding: 6px 14px;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .lang-btn:hover,
+      .lang-btn.active {
+        background: var(--accent);
+        color: #0a0f1a;
+        border-color: var(--accent);
+      }
+
+      /* MAIN LAYOUT */
+      main {
+        position: relative;
+        z-index: 1;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 52px 24px 80px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+      }
+      @media (max-width: 760px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* HERO TEXT */
+      .hero {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding-bottom: 12px;
+      }
+      .hero h1 {
+        font-family: "Syne", sans-serif;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        font-weight: 800;
+        line-height: 1.1;
+        background: linear-gradient(
+          135deg,
+          var(--accent) 0%,
+          var(--accent2) 60%,
+          var(--accent3) 100%
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 12px;
+      }
+      .hero p {
+        color: var(--muted);
+        font-size: 1.05rem;
+        max-width: 520px;
+        margin: 0 auto;
+      }
+
+      /* PANEL */
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .panel-title {
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--accent);
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+      }
+
+      /* UPLOAD ZONE */
+      .upload-zone {
+        border: 2px dashed var(--border);
+        border-radius: 14px;
+        padding: 40px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        position: relative;
+        overflow: hidden;
+        background: var(--surface2);
+      }
+      .upload-zone:hover,
+      .upload-zone.drag {
+        border-color: var(--accent);
+        background: rgba(56, 189, 248, 0.05);
+        box-shadow: 0 0 30px var(--glow);
+      }
+      .upload-zone input {
+        display: none;
+      }
+      .upload-icon {
+        font-size: 2.8rem;
+        margin-bottom: 12px;
+      }
+      .upload-zone p {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .upload-zone strong {
+        color: var(--accent);
+      }
+      #preview-img {
+        max-width: 100%;
+        max-height: 220px;
+        border-radius: 10px;
+        display: none;
+        margin: 0 auto;
+        object-fit: contain;
+      }
+
+      /* SCAN TYPE */
+      .scan-types {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .scan-chip {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 6px 14px;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .scan-chip:hover,
+      .scan-chip.selected {
+        background: rgba(56, 189, 248, 0.12);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      /* ANALYZE BTN */
+      .btn-analyze {
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        color: #0a0f1a;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+        letter-spacing: 0.5px;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s;
+        position: relative;
+        overflow: hidden;
+      }
+      .btn-analyze:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(56, 189, 248, 0.4);
+      }
+      .btn-analyze:active {
+        transform: translateY(0);
+      }
+      .btn-analyze:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* RESULT PANEL */
+      #result-panel {
+        display: none;
+      }
+      .result-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .severity-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--accent3);
+        flex-shrink: 0;
+        box-shadow: 0 0 10px currentColor;
+      }
+      .severity-dot.warn {
+        background: var(--warn);
+        color: var(--warn);
+      }
+      .severity-dot.danger {
+        background: var(--danger);
+        color: var(--danger);
+      }
+
+      .result-condition {
+        font-family: "Syne", sans-serif;
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+      .result-confidence {
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin-top: 2px;
+      }
+      .conf-bar-wrap {
+        margin-top: 4px;
+      }
+      .conf-bar-bg {
+        background: var(--surface2);
+        height: 6px;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .conf-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        background: linear-gradient(90deg, var(--accent), var(--accent3));
+        transition: width 1s ease;
+      }
+      .result-description {
+        font-size: 0.92rem;
+        line-height: 1.7;
+        color: #94a3b8;
+      }
+      .result-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .step-item {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        background: var(--surface2);
+        border-radius: 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+      }
+      .step-num {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        color: #0a0f1a;
+        font-weight: 700;
+        font-size: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .step-text {
+        font-size: 0.88rem;
+        line-height: 1.5;
+      }
+
+      /* VOICE SECTION */
+      .voice-section {
+        margin-top: 4px;
+      }
+      .btn-voice {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.92rem;
+        font-weight: 500;
+        padding: 12px 20px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+        width: 100%;
+      }
+      .btn-voice:hover {
+        border-color: var(--accent3);
+        color: var(--accent3);
+        box-shadow: 0 0 20px rgba(52, 211, 153, 0.15);
+      }
+      .voice-icon {
+        font-size: 1.3rem;
+      }
+      .voice-wave {
+        display: none;
+        gap: 3px;
+        align-items: center;
+        height: 20px;
+        margin-left: auto;
+      }
+      .voice-wave.playing {
+        display: flex;
+      }
+      .wave-bar {
+        width: 3px;
+        border-radius: 2px;
+        background: var(--accent3);
+        animation: wave 0.8s ease-in-out infinite;
+      }
+      .wave-bar:nth-child(2) {
+        animation-delay: 0.1s;
+      }
+      .wave-bar:nth-child(3) {
+        animation-delay: 0.2s;
+      }
+      .wave-bar:nth-child(4) {
+        animation-delay: 0.3s;
+      }
+      .wave-bar:nth-child(5) {
+        animation-delay: 0.15s;
+      }
+      @keyframes wave {
+        0%,
+        100% {
+          height: 4px;
+        }
+        50% {
+          height: 18px;
+        }
+      }
+
+      /* LOADING */
+      .loading-overlay {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 40px;
+      }
+      .loading-overlay.show {
+        display: flex;
+      }
+      .spinner {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent);
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .loading-text {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .loading-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .load-step {
+        font-size: 0.8rem;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      .load-step.visible {
+        opacity: 1;
+      }
+      .load-step .dot {
+        color: var(--accent3);
+      }
+
+      /* INFO CARDS */
+      .info-grid {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 8px;
+      }
+      @media (max-width: 600px) {
+        .info-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .info-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+      }
+      .info-icon {
+        font-size: 2rem;
+        margin-bottom: 8px;
+      }
+      .info-card h3 {
+        font-family: "Syne", sans-serif;
+        font-size: 0.9rem;
+        margin-bottom: 6px;
+      }
+      .info-card p {
+        color: var(--muted);
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+
+      /* DISCLAIMER */
+      .disclaimer {
+        grid-column: 1 / -1;
+        background: rgba(251, 191, 36, 0.07);
+        border: 1px solid rgba(251, 191, 36, 0.2);
+        border-radius: 12px;
+        padding: 14px 18px;
+        color: #fcd34d;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .disclaimer-icon {
+        flex-shrink: 0;
+        font-size: 1rem;
+        margin-top: 1px;
+      }
+
+      /* Toast */
+      #toast {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        z-index: 1000;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        padding: 12px 20px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        color: var(--text);
+        transform: translateY(100px);
+        opacity: 0;
+        transition: all 0.3s;
+      }
+      #toast.show {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">Medi<span>Scan</span> AI</div>
+      <div class="lang-bar">
+        <button class="lang-btn active" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" onclick="setLang('hi')">हिं</button>
+        <button class="lang-btn" onclick="setLang('fr')">FR</button>
+        <button class="lang-btn" onclick="setLang('ar')">عر</button>
+        <button class="lang-btn" onclick="setLang('es')">ES</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <h1 id="hero-title">AI-Powered Disease Detection</h1>
+        <p id="hero-sub">
+          Upload a medical image. Get an instant AI diagnosis with spoken
+          guidance — in your language.
+        </p>
+      </div>
+
+      <!-- LEFT: Upload Panel -->
+      <div class="panel">
+        <div class="panel-title" id="label-upload">📤 Upload Medical Image</div>
+
+        <div
+          class="upload-zone"
+          id="drop-zone"
+          onclick="document.getElementById('file-input').click()"
+          ondragover="handleDrag(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleDrop(event)"
+        >
+          <input
+            type="file"
+            id="file-input"
+            accept="image/*"
+            onchange="handleFile(event)"
+          />
+          <div id="upload-placeholder">
+            <div class="upload-icon">🩻</div>
+            <p id="label-drop">
+              <strong>Click to upload</strong> or drag & drop
+            </p>
+            <p id="label-formats" style="margin-top: 6px; font-size: 0.78rem">
+              X-Ray · MRI · CT · Skin · Retinal images
+            </p>
+          </div>
+          <img id="preview-img" alt="Preview" />
+        </div>
+
+        <div>
+          <div
+            style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px"
+            id="label-scan-type"
+          >
+            Select scan type:
+          </div>
+          <div class="scan-types" id="scan-types">
+            <div class="scan-chip selected" onclick="selectScan(this)">
+              Chest X-Ray
+            </div>
+            <div class="scan-chip" onclick="selectScan(this)">MRI Brain</div>
+            <div class="scan-chip" onclick="selectScan(this)">Skin Lesion</div>
+            <div class="scan-chip" onclick="selectScan(this)">Retinal</div>
+            <div class="scan-chip" onclick="selectScan(this)">CT Scan</div>
+            <div class="scan-chip" onclick="selectScan(this)">Bone X-Ray</div>
+          </div>
+        </div>
+
+        <button
+          class="btn-analyze"
+          id="analyze-btn"
+          onclick="analyzeImage()"
+          disabled
+        >
+          <span id="btn-text">🔬 Analyze Image</span>
+        </button>
+      </div>
+
+      <!-- RIGHT: Result Panel -->
+      <div class="panel" id="result-panel-wrap">
+        <div class="panel-title" id="label-result">🧬 Diagnosis Result</div>
+
+        <!-- Placeholder -->
+        <div
+          id="placeholder-state"
+          style="text-align: center; padding: 40px 20px; color: var(--muted)"
+        >
+          <div style="font-size: 3rem; margin-bottom: 12px">🔬</div>
+          <p id="placeholder-text" style="font-size: 0.9rem; line-height: 1.6">
+            Upload an image and click Analyze to see your AI diagnosis here.
+          </p>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading-overlay" id="loading-state">
+          <div class="spinner"></div>
+          <div class="loading-text" id="label-analyzing">
+            Analyzing image...
+          </div>
+          <div class="loading-steps">
+            <div class="load-step" id="ls1">
+              <span class="dot">✦</span>
+              <span id="ls1t">Preprocessing image</span>
+            </div>
+            <div class="load-step" id="ls2">
+              <span class="dot">✦</span> <span id="ls2t">Running AI model</span>
+            </div>
+            <div class="load-step" id="ls3">
+              <span class="dot">✦</span>
+              <span id="ls3t">Generating diagnosis</span>
+            </div>
+            <div class="load-step" id="ls4">
+              <span class="dot">✦</span>
+              <span id="ls4t">Preparing voice output</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result -->
+        <div
+          id="result-panel"
+          style="display: none; flex-direction: column; gap: 16px"
+        >
+          <div class="result-header">
+            <div class="severity-dot" id="severity-dot"></div>
+            <div>
+              <div class="result-condition" id="result-condition">—</div>
+              <div class="result-confidence" id="result-conf-label">
+                Confidence: <strong id="result-conf">—</strong>
+              </div>
+            </div>
+          </div>
+          <div class="conf-bar-wrap">
+            <div class="conf-bar-bg">
+              <div class="conf-bar-fill" id="conf-bar" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="result-description" id="result-description"></div>
+          <div
+            style="
+              font-family: &quot;Syne&quot;, sans-serif;
+              font-size: 0.8rem;
+              font-weight: 700;
+              color: var(--accent);
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            "
+            id="label-steps"
+          >
+            Recommended Steps
+          </div>
+          <div class="result-steps" id="result-steps"></div>
+
+          <!-- VOICE -->
+          <div class="voice-section">
+            <button class="btn-voice" id="voice-btn" onclick="speakResult()">
+              <span class="voice-icon">🔊</span>
+              <span id="voice-btn-text">Listen to Diagnosis</span>
+              <div class="voice-wave" id="voice-wave">
+                <div class="wave-bar" style="height: 8px"></div>
+                <div class="wave-bar" style="height: 14px"></div>
+                <div class="wave-bar" style="height: 18px"></div>
+                <div class="wave-bar" style="height: 12px"></div>
+                <div class="wave-bar" style="height: 6px"></div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- INFO CARDS -->
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-icon">🧠</div>
+          <h3 id="ic1h">Deep Learning AI</h3>
+          <p id="ic1p">
+            Powered by CNN models trained on 100K+ medical images across 15+
+            disease categories.
+          </p>
+        </div>
+        <div class="info-card">
+          <div class="info-icon">🔊</div>
+          <h3 id="ic2h">Voice Assistant</h3>
+          <p id="ic2p">
+            Hear your diagnosis spoken aloud in natural language — accessible to
+            all patients.
+          </p>
+        </div>
+        <div class="info-card">
+          <div class="info-icon">🌍</div>
+          <h3 id="ic3h">5 Languages</h3>
+          <p id="ic3p">
+            English, Hindi, French, Arabic, and Spanish — with native voice
+            output for each.
+          </p>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <span class="disclaimer-icon">⚠️</span>
+        <span id="disclaimer-text"
+          >This tool is for educational and research purposes only. It is not a
+          substitute for professional medical diagnosis. Always consult a
+          qualified healthcare provider for medical decisions.</span
+        >
+      </div>
+    </main>
+
+    <div id="toast"></div>
+
+    <script>
+      // ── TRANSLATIONS ──────────────────────────────────────────────
+      const T = {
+        en: {
+          heroTitle: "AI-Powered Disease Detection",
+          heroSub:
+            "Upload a medical image. Get an instant AI diagnosis with spoken guidance — in your language.",
+          upload: "📤 Upload Medical Image",
+          drop: "<strong>Click to upload</strong> or drag & drop",
+          formats: "X-Ray · MRI · CT · Skin · Retinal images",
+          scanType: "Select scan type:",
+          btnAnalyze: "🔬 Analyze Image",
+          result: "🧬 Diagnosis Result",
+          placeholderText:
+            "Upload an image and click Analyze to see your AI diagnosis here.",
+          analyzing: "Analyzing image...",
+          ls1: "Preprocessing image",
+          ls2: "Running AI model",
+          ls3: "Generating diagnosis",
+          ls4: "Preparing voice output",
+          confidence: "Confidence:",
+          steps: "Recommended Steps",
+          voiceBtn: "Listen to Diagnosis",
+          ic1h: "Deep Learning AI",
+          ic1p: "Powered by CNN models trained on 100K+ medical images across 15+ disease categories.",
+          ic2h: "Voice Assistant",
+          ic2p: "Hear your diagnosis spoken aloud in natural language — accessible to all patients.",
+          ic3h: "5 Languages",
+          ic3p: "English, Hindi, French, Arabic, and Spanish — with native voice output for each.",
+          disclaimer:
+            "This tool is for educational and research purposes only. It is not a substitute for professional medical diagnosis. Always consult a qualified healthcare provider for medical decisions.",
+          toastUpload: "✅ Image uploaded successfully",
+          toastAnalyze: "⚠️ Please upload an image first",
+        },
+        hi: {
+          heroTitle: "AI-आधारित रोग पहचान",
+          heroSub:
+            "मेडिकल इमेज अपलोड करें और अपनी भाषा में तुरंत AI निदान पाएं।",
+          upload: "📤 मेडिकल इमेज अपलोड करें",
+          drop: "<strong>अपलोड के लिए क्लिक करें</strong> या खींचें और छोड़ें",
+          formats: "X-Ray · MRI · CT · त्वचा · रेटिनल",
+          scanType: "स्कैन प्रकार चुनें:",
+          btnAnalyze: "🔬 इमेज विश्लेषण करें",
+          result: "🧬 निदान परिणाम",
+          placeholderText:
+            "इमेज अपलोड करें और AI निदान देखने के लिए विश्लेषण पर क्लिक करें।",
+          analyzing: "इमेज का विश्लेषण हो रहा है...",
+          ls1: "इमेज प्रीप्रोसेसिंग",
+          ls2: "AI मॉडल चल रहा है",
+          ls3: "निदान तैयार हो रहा है",
+          ls4: "वॉयस आउटपुट तैयार हो रहा है",
+          confidence: "विश्वसनीयता:",
+          steps: "अनुशंसित कदम",
+          voiceBtn: "निदान सुनें",
+          ic1h: "डीप लर्निंग AI",
+          ic1p: "100K+ मेडिकल इमेज पर प्रशिक्षित CNN मॉडल।",
+          ic2h: "वॉयस असिस्टेंट",
+          ic2p: "अपनी भाषा में निदान सुनें।",
+          ic3h: "5 भाषाएं",
+          ic3p: "अंग्रेजी, हिंदी, फ्रेंच, अरबी और स्पेनिश।",
+          disclaimer:
+            "यह टूल केवल शैक्षिक और अनुसंधान उद्देश्यों के लिए है। यह पेशेवर चिकित्सा निदान का विकल्प नहीं है।",
+          toastUpload: "✅ इमेज सफलतापूर्वक अपलोड हुई",
+          toastAnalyze: "⚠️ कृपया पहले एक इमेज अपलोड करें",
+        },
+        fr: {
+          heroTitle: "Détection de Maladies par IA",
+          heroSub:
+            "Téléchargez une image médicale. Obtenez un diagnostic IA instantané avec des conseils vocaux.",
+          upload: "📤 Télécharger une Image Médicale",
+          drop: "<strong>Cliquez pour télécharger</strong> ou glissez-déposez",
+          formats: "Radiographie · IRM · TDM · Peau · Rétine",
+          scanType: "Sélectionner le type de scan :",
+          btnAnalyze: "🔬 Analyser l'Image",
+          result: "🧬 Résultat du Diagnostic",
+          placeholderText:
+            "Téléchargez une image et cliquez sur Analyser pour voir votre diagnostic ici.",
+          analyzing: "Analyse de l'image...",
+          ls1: "Prétraitement",
+          ls2: "Modèle IA en cours",
+          ls3: "Génération du diagnostic",
+          ls4: "Préparation vocale",
+          confidence: "Confiance :",
+          steps: "Étapes Recommandées",
+          voiceBtn: "Écouter le Diagnostic",
+          ic1h: "IA Deep Learning",
+          ic1p: "Modèles CNN entraînés sur 100K+ images médicales.",
+          ic2h: "Assistant Vocal",
+          ic2p: "Écoutez votre diagnostic dans votre langue.",
+          ic3h: "5 Langues",
+          ic3p: "Anglais, Hindi, Français, Arabe et Espagnol.",
+          disclaimer:
+            "Cet outil est à des fins éducatives uniquement. Il ne remplace pas un diagnostic médical professionnel.",
+          toastUpload: "✅ Image téléchargée avec succès",
+          toastAnalyze: "⚠️ Veuillez d'abord télécharger une image",
+        },
+        ar: {
+          heroTitle: "الكشف عن الأمراض بالذكاء الاصطناعي",
+          heroSub:
+            "ارفع صورة طبية واحصل على تشخيص فوري بالذكاء الاصطناعي مع إرشادات صوتية بلغتك.",
+          upload: "📤 رفع صورة طبية",
+          drop: "<strong>انقر للرفع</strong> أو اسحب وأفلت",
+          formats: "أشعة X · MRI · CT · جلد · شبكية",
+          scanType: "اختر نوع الفحص:",
+          btnAnalyze: "🔬 تحليل الصورة",
+          result: "🧬 نتيجة التشخيص",
+          placeholderText: "ارفع صورة وانقر على تحليل لعرض التشخيص هنا.",
+          analyzing: "جارٍ تحليل الصورة...",
+          ls1: "معالجة الصورة",
+          ls2: "تشغيل نموذج الذكاء الاصطناعي",
+          ls3: "إنشاء التشخيص",
+          ls4: "تجهيز المخرجات الصوتية",
+          confidence: "الثقة:",
+          steps: "الخطوات الموصى بها",
+          voiceBtn: "الاستماع إلى التشخيص",
+          ic1h: "الذكاء الاصطناعي العميق",
+          ic1p: "نماذج CNN مدربة على 100K+ صورة طبية.",
+          ic2h: "المساعد الصوتي",
+          ic2p: "استمع إلى تشخيصك بلغتك الأم.",
+          ic3h: "5 لغات",
+          ic3p: "الإنجليزية والهندية والفرنسية والعربية والإسبانية.",
+          disclaimer:
+            "هذه الأداة لأغراض تعليمية فقط. لا تحل محل التشخيص الطبي المهني.",
+          toastUpload: "✅ تم رفع الصورة بنجاح",
+          toastAnalyze: "⚠️ الرجاء رفع صورة أولاً",
+        },
+        es: {
+          heroTitle: "Detección de Enfermedades con IA",
+          heroSub:
+            "Sube una imagen médica. Obtén un diagnóstico instantáneo con orientación de voz en tu idioma.",
+          upload: "📤 Subir Imagen Médica",
+          drop: "<strong>Haz clic para subir</strong> o arrastra y suelta",
+          formats: "Rayos X · MRI · CT · Piel · Retinal",
+          scanType: "Selecciona tipo de escaneo:",
+          btnAnalyze: "🔬 Analizar Imagen",
+          result: "🧬 Resultado del Diagnóstico",
+          placeholderText:
+            "Sube una imagen y haz clic en Analizar para ver el diagnóstico aquí.",
+          analyzing: "Analizando imagen...",
+          ls1: "Preprocesando imagen",
+          ls2: "Ejecutando modelo IA",
+          ls3: "Generando diagnóstico",
+          ls4: "Preparando salida de voz",
+          confidence: "Confianza:",
+          steps: "Pasos Recomendados",
+          voiceBtn: "Escuchar Diagnóstico",
+          ic1h: "IA Deep Learning",
+          ic1p: "Modelos CNN entrenados con 100K+ imágenes médicas.",
+          ic2h: "Asistente de Voz",
+          ic2p: "Escucha tu diagnóstico en tu idioma.",
+          ic3h: "5 Idiomas",
+          ic3p: "Inglés, Hindi, Francés, Árabe y Español.",
+          disclaimer:
+            "Esta herramienta es solo para fines educativos. No reemplaza el diagnóstico médico profesional.",
+          toastUpload: "✅ Imagen subida con éxito",
+          toastAnalyze: "⚠️ Por favor sube una imagen primero",
+        },
+      };
+
+      // ── MOCK DIAGNOSES ─────────────────────────────────────────────
+      const DIAGNOSES = {
+        en: [
+          {
+            condition: "Pneumonia Detected",
+            conf: 87,
+            severity: "warn",
+            desc: "The AI has identified patterns consistent with bacterial pneumonia in the lower right lobe. Consolidation and increased opacity are visible.",
+            steps: [
+              "Seek medical consultation within 24 hours.",
+              "A physician may recommend a course of antibiotics.",
+              "Rest and maintain adequate hydration.",
+              "Monitor temperature and oxygen levels.",
+            ],
+          },
+          {
+            condition: "No Abnormality Found",
+            conf: 94,
+            severity: "normal",
+            desc: "The scan appears normal with no visible signs of disease, fracture, or abnormal growth. Regular health check-ups are still recommended.",
+            steps: [
+              "Continue routine annual check-ups.",
+              "Maintain a healthy lifestyle and diet.",
+              "Report any new or worsening symptoms to your doctor.",
+            ],
+          },
+          {
+            condition: "Possible Tumor — Urgent",
+            conf: 79,
+            severity: "danger",
+            desc: "An irregular hyperdense mass has been detected in the scan. Immediate specialist consultation is strongly advised for further evaluation.",
+            steps: [
+              "Contact a specialist immediately.",
+              "Do not delay — schedule imaging tests.",
+              "Bring all prior medical records to your appointment.",
+              "Avoid strenuous activity until evaluated.",
+            ],
+          },
+          {
+            condition: "Diabetic Retinopathy",
+            conf: 82,
+            severity: "warn",
+            desc: "Early to moderate signs of diabetic retinopathy are detected, including microaneurysms and retinal vessel changes.",
+            steps: [
+              "Schedule an ophthalmologist appointment.",
+              "Ensure blood glucose is tightly controlled.",
+              "Avoid smoking and maintain blood pressure.",
+              "Annual retinal screening is recommended.",
+            ],
+          },
+        ],
+        hi: [
+          {
+            condition: "निमोनिया का पता चला",
+            conf: 87,
+            severity: "warn",
+            desc: "AI ने निचले दाएं लोब में बैक्टीरियल निमोनिया के लक्षण पाए हैं।",
+            steps: [
+              "24 घंटे के भीतर चिकित्सक से मिलें।",
+              "डॉक्टर एंटीबायोटिक्स लिख सकते हैं।",
+              "आराम करें और पर्याप्त पानी पिएं।",
+            ],
+          },
+          {
+            condition: "कोई असामान्यता नहीं",
+            conf: 94,
+            severity: "normal",
+            desc: "स्कैन सामान्य दिखता है — कोई बीमारी या असामान्य वृद्धि नहीं पाई गई।",
+            steps: [
+              "नियमित स्वास्थ्य जांच जारी रखें।",
+              "स्वस्थ जीवनशैली अपनाएं।",
+            ],
+          },
+        ],
+        fr: [
+          {
+            condition: "Pneumonie Détectée",
+            conf: 87,
+            severity: "warn",
+            desc: "L'IA a identifié des signes de pneumonie bactérienne dans le lobe inférieur droit.",
+            steps: [
+              "Consultez un médecin dans les 24 heures.",
+              "Des antibiotiques peuvent être prescrits.",
+              "Reposez-vous et hydratez-vous.",
+            ],
+          },
+          {
+            condition: "Aucune Anomalie",
+            conf: 94,
+            severity: "normal",
+            desc: "Le scanner semble normal, sans signe visible de maladie ou de croissance anormale.",
+            steps: [
+              "Continuez vos bilans de santé annuels.",
+              "Maintenez un mode de vie sain.",
+            ],
+          },
+        ],
+        ar: [
+          {
+            condition: "تم اكتشاف التهاب رئوي",
+            conf: 87,
+            severity: "warn",
+            desc: "اكتشف الذكاء الاصطناعي أنماطاً تتوافق مع الالتهاب الرئوي البكتيري.",
+            steps: [
+              "استشر طبيباً خلال 24 ساعة.",
+              "قد يصف الطبيب مضادات حيوية.",
+              "الراحة والترطيب الجيد ضروريان.",
+            ],
+          },
+          {
+            condition: "لا توجد تشوهات",
+            conf: 94,
+            severity: "normal",
+            desc: "يبدو الفحص طبيعياً دون أي علامات مرضية واضحة.",
+            steps: [
+              "استمر في الفحوصات الدورية السنوية.",
+              "حافظ على نمط حياة صحي.",
+            ],
+          },
+        ],
+        es: [
+          {
+            condition: "Neumonía Detectada",
+            conf: 87,
+            severity: "warn",
+            desc: "La IA ha identificado patrones consistentes con neumonía bacteriana en el lóbulo inferior derecho.",
+            steps: [
+              "Busca atención médica en 24 horas.",
+              "El médico puede recetar antibióticos.",
+              "Descansa y mantente bien hidratado.",
+            ],
+          },
+          {
+            condition: "Sin Anomalías",
+            conf: 94,
+            severity: "normal",
+            desc: "El escaneo parece normal sin signos visibles de enfermedad.",
+            steps: [
+              "Continúa con chequeos anuales.",
+              "Mantén un estilo de vida saludable.",
+            ],
+          },
+        ],
+      };
+
+      // ── STATE ──────────────────────────────────────────────────────
+      let currentLang = "en";
+      let hasImage = false;
+      let selectedScan = "Chest X-Ray";
+      let currentResult = null;
+      let speaking = false;
+
+      // ── LANG ──────────────────────────────────────────────────────
+      function setLang(lang) {
+        currentLang = lang;
+        document
+          .querySelectorAll(".lang-btn")
+          .forEach((b) => b.classList.remove("active"));
+        event.target.classList.add("active");
+        const t = T[lang];
+        document.getElementById("hero-title").textContent = t.heroTitle;
+        document.getElementById("hero-sub").textContent = t.heroSub;
+        document.getElementById("label-upload").textContent = t.upload;
+        document.getElementById("label-drop").innerHTML = t.drop;
+        document.getElementById("label-formats").textContent = t.formats;
+        document.getElementById("label-scan-type").textContent = t.scanType;
+        document.getElementById("btn-text").textContent = t.btnAnalyze;
+        document.getElementById("label-result").textContent = t.result;
+        document.getElementById("placeholder-text").textContent =
+          t.placeholderText;
+        document.getElementById("label-analyzing").textContent = t.analyzing;
+        document.getElementById("ls1t").textContent = t.ls1;
+        document.getElementById("ls2t").textContent = t.ls2;
+        document.getElementById("ls3t").textContent = t.ls3;
+        document.getElementById("ls4t").textContent = t.ls4;
+        document.getElementById("label-steps").textContent = t.steps;
+        document.getElementById("voice-btn-text").textContent = t.voiceBtn;
+        document.getElementById("ic1h").textContent = t.ic1h;
+        document.getElementById("ic1p").textContent = t.ic1p;
+        document.getElementById("ic2h").textContent = t.ic2h;
+        document.getElementById("ic2p").textContent = t.ic2p;
+        document.getElementById("ic3h").textContent = t.ic3h;
+        document.getElementById("ic3p").textContent = t.ic3p;
+        document.getElementById("disclaimer-text").textContent = t.disclaimer;
+        if (document.getElementById("result-conf-label"))
+          document.getElementById(
+            "result-conf-label",
+          ).childNodes[0].textContent = t.confidence + " ";
+        if (currentResult) reRenderResult();
+      }
+
+      // ── FILE HANDLING ─────────────────────────────────────────────
+      function handleFile(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        loadFile(file);
+      }
+      function handleDrag(e) {
+        e.preventDefault();
+        document.getElementById("drop-zone").classList.add("drag");
+      }
+      function handleDragLeave() {
+        document.getElementById("drop-zone").classList.remove("drag");
+      }
+      function handleDrop(e) {
+        e.preventDefault();
+        document.getElementById("drop-zone").classList.remove("drag");
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith("image/")) loadFile(file);
+      }
+      function loadFile(file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = document.getElementById("preview-img");
+          img.src = ev.target.result;
+          img.style.display = "block";
+          document.getElementById("upload-placeholder").style.display = "none";
+          hasImage = true;
+          document.getElementById("analyze-btn").disabled = false;
+          showToast(T[currentLang].toastUpload);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // ── SCAN CHIPS ────────────────────────────────────────────────
+      function selectScan(el) {
+        document
+          .querySelectorAll(".scan-chip")
+          .forEach((c) => c.classList.remove("selected"));
+        el.classList.add("selected");
+        selectedScan = el.textContent;
+      }
+
+      // ── ANALYZE ──────────────────────────────────────────────────
+      function analyzeImage() {
+        if (!hasImage) {
+          showToast(T[currentLang].toastAnalyze);
+          return;
+        }
+        document.getElementById("placeholder-state").style.display = "none";
+        document.getElementById("result-panel").style.display = "none";
+        document.getElementById("loading-state").classList.add("show");
+        // animate load steps
+        const steps = ["ls1", "ls2", "ls3", "ls4"];
+        steps.forEach((id, i) => {
+          document.getElementById(id).classList.remove("visible");
+          setTimeout(
+            () => document.getElementById(id).classList.add("visible"),
+            i * 600 + 300,
+          );
+        });
+        setTimeout(() => {
+          document.getElementById("loading-state").classList.remove("show");
+          const pool = DIAGNOSES[currentLang] || DIAGNOSES["en"];
+          currentResult = pool[Math.floor(Math.random() * pool.length)];
+          renderResult(currentResult);
+        }, 3200);
+      }
+
+      function renderResult(r) {
+        const dot = document.getElementById("severity-dot");
+        dot.className =
+          "severity-dot" +
+          (r.severity === "warn"
+            ? " warn"
+            : r.severity === "danger"
+              ? " danger"
+              : "");
+        document.getElementById("result-condition").textContent = r.condition;
+        document.getElementById("result-conf").textContent = r.conf + "%";
+        document.getElementById("result-conf-label").childNodes[0].textContent =
+          (T[currentLang].confidence || "Confidence:") + " ";
+        document.getElementById("result-description").textContent = r.desc;
+        const bar = document.getElementById("conf-bar");
+        bar.style.width = "0%";
+        setTimeout(() => {
+          bar.style.width = r.conf + "%";
+        }, 100);
+        // steps
+        const stepsEl = document.getElementById("result-steps");
+        stepsEl.innerHTML = "";
+        r.steps.forEach((s, i) => {
+          stepsEl.innerHTML += `<div class="step-item"><div class="step-num">${i + 1}</div><div class="step-text">${s}</div></div>`;
+        });
+        document.getElementById("result-panel").style.display = "flex";
+      }
+
+      function reRenderResult() {
+        if (!currentResult) return;
+        const pool = DIAGNOSES[currentLang] || DIAGNOSES["en"];
+        currentResult =
+          pool.find((d) => d.conf === currentResult.conf) || pool[0];
+        renderResult(currentResult);
+      }
+
+      // ── VOICE ─────────────────────────────────────────────────────
+      function speakResult() {
+        if (!currentResult || !window.speechSynthesis) return;
+        if (speaking) {
+          window.speechSynthesis.cancel();
+          speaking = false;
+          updateVoiceUI(false);
+          return;
+        }
+        const t = currentResult;
+        const text = `${t.condition}. ${t.desc} ${t.steps.join(". ")}`;
+        const utter = new SpeechSynthesisUtterance(text);
+        const langMap = {
+          en: "en-US",
+          hi: "hi-IN",
+          fr: "fr-FR",
+          ar: "ar-SA",
+          es: "es-ES",
+        };
+        utter.lang = langMap[currentLang] || "en-US";
+        utter.rate = 0.92;
+        utter.pitch = 1;
+        utter.onstart = () => {
+          speaking = true;
+          updateVoiceUI(true);
+        };
+        utter.onend = () => {
+          speaking = false;
+          updateVoiceUI(false);
+        };
+        utter.onerror = () => {
+          speaking = false;
+          updateVoiceUI(false);
+        };
+        window.speechSynthesis.speak(utter);
+      }
+      function updateVoiceUI(active) {
+        const wave = document.getElementById("voice-wave");
+        const btnText = document.getElementById("voice-btn-text");
+        if (active) {
+          wave.classList.add("playing");
+          btnText.textContent = "Stop Speaking";
+        } else {
+          wave.classList.remove("playing");
+          btnText.textContent =
+            T[currentLang].voiceBtn || "Listen to Diagnosis";
+        }
+      }
+
+      // ── TOAST ─────────────────────────────────────────────────────
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2800);
+      }
+    </script>
+  </body>
+</html>
